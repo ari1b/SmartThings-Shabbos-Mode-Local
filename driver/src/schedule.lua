@@ -18,6 +18,11 @@ function M.settings(p)
     elevation = number(p, "elevationMeters", 0, 0, 3000),
     candle = number(p, "candleMinutes", 18, 0, 120),
     havdalah = number(p, "havdalahMinutes", 72, 0, 180),
+    -- "minutes": fixed minutes after sunset (original behaviour, the default).
+    -- "degrees": when the sun is havdalahDegrees below the horizon (8.5 = three small stars, the
+    -- common standard used by many calendars, e.g. Hebcal's "nightfall" option).
+    havdalah_method = p.havdalahMethod == "degrees" and "degrees" or "minutes",
+    havdalah_degrees = number(p, "havdalahDegrees", "8.5", 1, 20),
     adjustment = number(p, "sunsetAdjustment", 0, -30, 30),
     israel = p.israel == true,
     include_yomtov = p.includeYomTov ~= false,
@@ -36,8 +41,20 @@ function M.events(now, settings)
       local sunset, err = solar.sunset(n, settings.latitude, settings.longitude, settings.elevation)
       assert(sunset, err)
       local on = tomorrow
-      local timestamp = sunset + settings.adjustment * 60
-        + (on and -settings.candle * 60 or settings.havdalah * 60)
+      local timestamp
+      if on then
+        timestamp = sunset - settings.candle * 60
+      else
+        timestamp = sunset + settings.havdalah * 60
+        if settings.havdalah_method == "degrees" then
+          -- If the sun never gets that low (far north in summer), keep the
+          -- fixed-minutes time rather than failing the whole schedule.
+          local night = solar.depression(n, settings.latitude, settings.longitude,
+            settings.havdalah_degrees)
+          if night then timestamp = night end
+        end
+      end
+      timestamp = timestamp + settings.adjustment * 60
       local y, m, d = calendar.gregorian_from_ordinal(n)
       events[#events + 1] = {
         at = math.floor(timestamp + 0.5), state = on and "on" or "off",

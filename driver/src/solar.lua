@@ -24,12 +24,9 @@ local function solar_terms(jd)
   return eq, declination
 end
 
-function M.sunset(ordinal, latitude, longitude, elevation)
+-- Evening time at which the sun's centre reaches the given zenith angle.
+local function evening_crossing(ordinal, latitude, longitude, zenith)
   local jd = ordinal + 1721424.5
-  local zenith = 90 + 50 / 60
-  if elevation > 0 then
-    zenith = zenith + deg(math.acos(6356.9 / (6356.9 + elevation / 1000)))
-  end
   local minutes = 720 - 4 * longitude
   for _ = 1, 5 do
     local eq, declination = solar_terms(jd + minutes / 1440)
@@ -40,6 +37,21 @@ function M.sunset(ordinal, latitude, longitude, elevation)
   end
   -- Do not reduce modulo 1440: sunset can be on a different UTC date.
   return (ordinal - 719163) * 86400 + minutes * 60
+end
+
+function M.sunset(ordinal, latitude, longitude, elevation)
+  local zenith = 90 + 50 / 60
+  if elevation > 0 then
+    zenith = zenith + deg(math.acos(6356.9 / (6356.9 + elevation / 1000)))
+  end
+  return evening_crossing(ordinal, latitude, longitude, zenith)
+end
+
+-- Evening time when the sun's centre is `degrees` below the geometric horizon
+-- (e.g. 8.5, the common three-small-stars end of Shabbos/Yom Tov). Light-based zman: no
+-- refraction or elevation term. Returns nil, message if the sun never gets that low.
+function M.depression(ordinal, latitude, longitude, degrees)
+  return evening_crossing(ordinal, latitude, longitude, 90 + degrees)
 end
 
 return M

@@ -54,6 +54,26 @@ preferences:
       minimum: 0
       maximum: 180
       default: 72
+  - name: havdalahMethod
+    title: End-time method
+    description: Fixed minutes uses the setting above. Sun degrees ends when the sun is the set number of degrees below the horizon (8.5 is the common three-small-stars standard).
+    required: true
+    preferenceType: enumeration
+    definition:
+      default: minutes
+      options:
+        minutes: Fixed minutes after sunset
+        degrees: Sun degrees below horizon
+  - name: havdalahDegrees
+    title: End-time sun degrees
+    description: Used only with Sun degrees. Common standard 8.5. Elevation is not applied to this time.
+    required: true
+    preferenceType: string
+    definition:
+      stringType: text
+      minLength: 1
+      maxLength: 6
+      default: "8.5"
   - name: includeYomTov
     title: Include Yom Tov
     description: Includes Rosh Hashanah, Yom Kippur, first and last days of Sukkos/Pesach, and Shavuos.
